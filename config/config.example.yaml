@@ -1,0 +1,53 @@
+# Geekhouse IoT MCP Server Configuration
+
+server:
+  # Device discovery settings
+  discovery:
+    enabled: true                     # Enable mDNS device discovery
+    service_name: "_iot._tcp"         # mDNS service type to discover
+    timeout_seconds: 5                # Discovery timeout
+
+  # Device configurations
+  devices:
+    # Static IP configuration
+    - name: "living_room"
+      host: "192.168.1.130"           # Pico W IP address
+      port: 80
+      tls: false
+
+    # Another static device
+    - name: "bedroom"
+      host: "192.168.1.131"
+      port: 80
+      tls: false
+
+    # Dynamic discovery example
+    # - name: "kitchen"
+    #   discover: true                # Use mDNS to find this device
+    #   hostname: "pico-kitchen"      # Match mDNS hostname
+
+  # Caching settings (improves performance)
+  cache:
+    device_ttl_seconds: 30            # LED/motor state cache duration
+    sensor_ttl_seconds: 5             # Sensor reading cache duration
+    api_structure_ttl_seconds: 300    # API structure cache duration
+
+  # Real-time subscription settings
+  subscriptions:
+    sensor_poll_interval_ms: 2000     # Sensor data update frequency
+
+# Logging configuration
+logging:
+  level: "info"                       # debug, info, warn, error
+  format: "json"                      # json or console
+
+# Optional: Remote access settings (future)
+# remote:
+#   auth:
+#     type: "basic"                   # basic, bearer, or none
+#     username: "admin"
+#     password_env: "IOT_PASSWORD"   # Environment variable name
+#   tls:
+#     enabled: true
+#     cert_file: "/path/to/cert.pem"
+#     key_file: "/path/to/key.pem"

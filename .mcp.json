@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "geekhouse-iot": {
+      "command": "/Users/pavel/Projects/geekhouse-mcp/geekhouse-mcp",
+      "args": [
+        "--config",
+        "/Users/pavel/Projects/geekhouse-mcp/config.yaml"
+      ],
+      "description": "Geekhouse IoT MCP Server - Control Raspberry Pi Pico W devices (LEDs, sensors, LCD)",
+      "env": {}
+    }
+  }
+}
