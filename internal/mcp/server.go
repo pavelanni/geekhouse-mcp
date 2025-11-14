@@ -7,6 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/pavelanni/geekhouse-mcp/internal/config"
+	"github.com/pavelanni/geekhouse-mcp/internal/mcp/prompts"
 	"github.com/pavelanni/geekhouse-mcp/internal/mcp/resources"
 	"github.com/pavelanni/geekhouse-mcp/internal/mcp/tools"
 	"github.com/pavelanni/geekhouse-mcp/internal/rest"
@@ -20,10 +21,13 @@ type Server struct {
 	mcpServer  *mcp.Server
 
 	// Resources
-	apiResource        *resources.APIStructureResource
-	deviceResource     *resources.DeviceResource
-	deviceListResource *resources.DeviceListResource
+	apiResource          *resources.APIStructureResource
+	deviceResource       *resources.DeviceResource
+	deviceListResource   *resources.DeviceListResource
 	sensorStreamResource *resources.SensorStreamResource
+
+	// Prompts
+	promptHandler *prompts.PromptHandler
 }
 
 // NewServer creates a new MCP server instance
@@ -49,6 +53,9 @@ func NewServer(cfg *config.Config, logger *slog.Logger) (*Server, error) {
 	deviceListResource := resources.NewDeviceListResource(restClient, logger)
 	sensorStreamResource := resources.NewSensorStreamResource(restClient, logger, 0) // Use default poll interval
 
+	// Create prompt handler
+	promptHandler := prompts.NewPromptHandler(logger)
+
 	server := &Server{
 		config:               cfg,
 		logger:               logger,
@@ -58,6 +65,7 @@ func NewServer(cfg *config.Config, logger *slog.Logger) (*Server, error) {
 		deviceResource:       deviceResource,
 		deviceListResource:   deviceListResource,
 		sensorStreamResource: sensorStreamResource,
+		promptHandler:        promptHandler,
 	}
 
 	// Register tools
@@ -68,6 +76,11 @@ func NewServer(cfg *config.Config, logger *slog.Logger) (*Server, error) {
 	// Register resources
 	if err := server.registerResources(); err != nil {
 		return nil, fmt.Errorf("failed to register resources: %w", err)
+	}
+
+	// Register prompts
+	if err := server.registerPrompts(); err != nil {
+		return nil, fmt.Errorf("failed to register prompts: %w", err)
 	}
 
 	return server, nil
@@ -252,6 +265,89 @@ func (s *Server) registerResources() error {
 	s.logger.Info("Registered MCP resources",
 		slog.Int("static_resources", 1),
 		slog.Int("resource_templates", 3),
+	)
+
+	return nil
+}
+
+// registerPrompts registers all MCP prompts with the server
+func (s *Server) registerPrompts() error {
+	// Register all 7 prompts
+
+	// 1. system-status
+	s.mcpServer.AddPrompt(prompts.GetSystemStatusPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		messages := prompts.GetSystemStatusMessages()
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	// 2. lights-out
+	s.mcpServer.AddPrompt(prompts.GetLightsOutPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		messages := prompts.GetLightsOutMessages()
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	// 3. sensor-report
+	s.mcpServer.AddPrompt(prompts.GetSensorReportPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		sensorType := ""
+		location := ""
+		if req.Params.Arguments != nil {
+			sensorType = req.Params.Arguments["sensor_type"]
+			location = req.Params.Arguments["location"]
+		}
+		messages := prompts.GetSensorReportMessages(sensorType, location)
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	// 4. calibrate-sensor
+	s.mcpServer.AddPrompt(prompts.GetCalibrateSensorPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		sensorID := ""
+		if req.Params.Arguments != nil {
+			sensorID = req.Params.Arguments["sensor_id"]
+		}
+		messages := prompts.GetCalibrateSensorMessages(sensorID)
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	// 5. emergency-shutdown
+	s.mcpServer.AddPrompt(prompts.GetEmergencyShutdownPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		messages := prompts.GetEmergencyShutdownMessages()
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	// 6. monitor-sensor
+	s.mcpServer.AddPrompt(prompts.GetMonitorSensorPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		sensorID := ""
+		threshold := ""
+		if req.Params.Arguments != nil {
+			sensorID = req.Params.Arguments["sensor_id"]
+			threshold = req.Params.Arguments["threshold"]
+		}
+		messages := prompts.GetMonitorSensorMessages(sensorID, threshold)
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	// 7. device-inventory
+	s.mcpServer.AddPrompt(prompts.GetDeviceInventoryPrompt(), func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+		messages := prompts.GetDeviceInventoryMessages()
+		return &mcp.GetPromptResult{
+			Messages: messages,
+		}, nil
+	})
+
+	s.logger.Info("Registered MCP prompts",
+		slog.Int("prompt_count", 7),
 	)
 
 	return nil

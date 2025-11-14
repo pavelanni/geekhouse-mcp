@@ -1,5 +1,6 @@
 # Binaries
 /geekhouse-mcp
+/build/
 *.exe
 *.dll
 *.so
@@ -34,3 +35,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Monitoring data
+temperature_log_*.json

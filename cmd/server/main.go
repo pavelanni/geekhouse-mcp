@@ -13,10 +13,24 @@ import (
 	"github.com/pavelanni/geekhouse-mcp/internal/mcp"
 )
 
+// Version information - set via ldflags at build time
+var (
+	Version   = "dev"
+	Commit    = "unknown"
+	BuildDate = "unknown"
+)
+
 func main() {
 	// Parse command line flags
 	configPath := flag.String("config", "config.yaml", "Path to configuration file")
+	showVersion := flag.Bool("version", false, "Show version information and exit")
 	flag.Parse()
+
+	// Handle --version flag
+	if *showVersion {
+		fmt.Println(versionInfo())
+		os.Exit(0)
+	}
 
 	// Load configuration
 	cfg, err := config.Load(*configPath)
@@ -29,7 +43,9 @@ func main() {
 	logger := initLogger(cfg)
 
 	logger.Info("Starting Geekhouse IoT MCP Server",
-		slog.String("version", "1.0.0"),
+		slog.String("version", Version),
+		slog.String("commit", Commit),
+		slog.String("build_date", BuildDate),
 		slog.String("config", *configPath),
 	)
 
@@ -90,4 +106,10 @@ func initLogger(cfg *config.Config) *slog.Logger {
 	}
 
 	return slog.New(handler)
+}
+
+// versionInfo returns formatted version information
+func versionInfo() string {
+	return fmt.Sprintf("Geekhouse IoT MCP Server\nVersion:    %s\nCommit:     %s\nBuild Date: %s",
+		Version, Commit, BuildDate)
 }
